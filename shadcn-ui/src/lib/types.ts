@@ -60,8 +60,8 @@ export type PackagingDetail = {
 export type InventoryItem = {
   id: string;
   name: string;
-  category: 'Grain' | 'Hop' | 'Yeast' | 'Adjunct' | 'Packaging' | 'Other';
-  unit: string; // e.g., kg, g, units
+  category: 'Granos' | 'Lúpulos' | 'Levaduras' | 'Aditivos' | 'Envases' | 'Otros';
+  unit: string; // e.g., kg, g, unidades
   inStockQuantity: number;
   minimumStockLevel?: number;
   supplier?: string;

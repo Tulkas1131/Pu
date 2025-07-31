@@ -22,7 +22,7 @@ export default function InventoryPage() {
   
   const [newItem, setNewItem] = useState<Omit<InventoryItem, 'id'>>({
     name: '',
-    category: 'Grain',
+    category: 'Granos',
     unit: '',
     inStockQuantity: 0,
     minimumStockLevel: 0,
@@ -56,7 +56,7 @@ export default function InventoryPage() {
     setIsAddDialogOpen(false);
     setNewItem({
       name: '',
-      category: 'Grain',
+      category: 'Granos',
       unit: '',
       inStockQuantity: 0,
       minimumStockLevel: 0,
@@ -156,13 +156,12 @@ export default function InventoryPage() {
                         <SelectValue placeholder="Selecciona una categoría" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="Grain">Malta</SelectItem>
-                        <SelectItem value="Hop">Lúpulo</SelectItem>
-                        <SelectItem value="Yeast">Levadura</SelectItem>
-                        <SelectItem value="Adjunct">Adjunto</SelectItem>
-                        <SelectItem value="Packaging">Envasado</SelectItem>
-                        <SelectItem value="Chemical">Químico</SelectItem>
-                        <SelectItem value="Other">Otro</SelectItem>
+                        <SelectItem value="Granos">Granos</SelectItem>
+                        <SelectItem value="Lúpulos">Lúpulos</SelectItem>
+                        <SelectItem value="Levaduras">Levaduras</SelectItem>
+                        <SelectItem value="Aditivos">Aditivos</SelectItem>
+                        <SelectItem value="Envases">Envases</SelectItem>
+                        <SelectItem value="Otros">Otros</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -239,12 +238,12 @@ export default function InventoryPage() {
         <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="w-full md:w-auto">
           <TabsList className="grid grid-cols-3 md:grid-cols-7 w-full md:w-auto">
             <TabsTrigger value="all">Todos</TabsTrigger>
-            <TabsTrigger value="grain">Maltas</TabsTrigger>
-            <TabsTrigger value="hop">Lúpulos</TabsTrigger>
-            <TabsTrigger value="yeast">Levaduras</TabsTrigger>
-            <TabsTrigger value="adjunct">Adjuntos</TabsTrigger>
-            <TabsTrigger value="packaging">Envasado</TabsTrigger>
-            <TabsTrigger value="chemical">Químicos</TabsTrigger>
+            <TabsTrigger value="Granos">Granos</TabsTrigger>
+            <TabsTrigger value="Lúpulos">Lúpulos</TabsTrigger>
+            <TabsTrigger value="Levaduras">Levaduras</TabsTrigger>
+            <TabsTrigger value="Aditivos">Aditivos</TabsTrigger>
+            <TabsTrigger value="Envases">Envases</TabsTrigger>
+            <TabsTrigger value="Otros">Otros</TabsTrigger>
           </TabsList>
         </Tabs>
       </div>
@@ -276,13 +275,12 @@ export default function InventoryPage() {
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.name}</TableCell>
                       <TableCell>
-                        {item.category === 'Grain' && 'Malta'}
-                        {item.category === 'Hop' && 'Lúpulo'}
-                        {item.category === 'Yeast' && 'Levadura'}
-                        {item.category === 'Adjunct' && 'Adjunto'}
-                        {item.category === 'Packaging' && 'Envasado'}
-                        {item.category === 'Chemical' && 'Químico'}
-                        {item.category === 'Other' && 'Otro'}
+                        {item.category === 'Granos' && 'Granos'}
+                        {item.category === 'Lúpulos' && 'Lúpulos'}
+                        {item.category === 'Levaduras' && 'Levaduras'}
+                        {item.category === 'Aditivos' && 'Aditivos'}
+                        {item.category === 'Envases' && 'Envases'}
+                        {item.category === 'Otros' && 'Otros'}
                       </TableCell>
                       <TableCell>
                         {item.inStockQuantity} {item.unit}

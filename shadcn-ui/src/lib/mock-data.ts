@@ -251,7 +251,7 @@ export const inventoryItemsMock: InventoryItem[] = [
   {
     id: '1',
     name: 'Malta Pilsen',
-    category: 'Grain',
+    category: 'Granos',
     unit: 'kg',
     inStockQuantity: 500,
     minimumStockLevel: 100,
@@ -260,7 +260,7 @@ export const inventoryItemsMock: InventoryItem[] = [
   {
     id: '2',
     name: 'Malta Caramelo',
-    category: 'Grain',
+    category: 'Granos',
     unit: 'kg',
     inStockQuantity: 50,
     minimumStockLevel: 20,
@@ -269,7 +269,7 @@ export const inventoryItemsMock: InventoryItem[] = [
   {
     id: '3',
     name: 'Lúpulo Cascade',
-    category: 'Hop',
+    category: 'Lúpulos',
     unit: 'g',
     inStockQuantity: 2000,
     minimumStockLevel: 500,
@@ -278,7 +278,7 @@ export const inventoryItemsMock: InventoryItem[] = [
   {
     id: '4',
     name: 'Levadura US-05',
-    category: 'Yeast',
+    category: 'Levaduras',
     unit: 'unidades',
     inStockQuantity: 30,
     minimumStockLevel: 10,
@@ -287,7 +287,7 @@ export const inventoryItemsMock: InventoryItem[] = [
   {
     id: '5',
     name: 'Latas 473cc',
-    category: 'Packaging',
+    category: 'Envases',
     unit: 'unidades',
     inStockQuantity: 2000,
     minimumStockLevel: 500,
@@ -296,7 +296,7 @@ export const inventoryItemsMock: InventoryItem[] = [
   {
     id: '6',
     name: 'Tapas corona',
-    category: 'Packaging',
+    category: 'Envases',
     unit: 'unidades',
     inStockQuantity: 5000,
     minimumStockLevel: 1000,

@@ -190,7 +190,7 @@ export default function BeerDetailsPage() {
                         <Calendar className="h-6 w-6 text-green-600" />
                       </div>
                       <div>
-                        <h4 className="font-medium">Lotes Producidos</h4>
+                        <h4 className="font-medium">Batches Producidos</h4>
                         <p className="text-sm text-muted-foreground">
                           {relatedBatches.length} lotes
                         </p>
@@ -234,8 +234,8 @@ export default function BeerDetailsPage() {
         <div className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle>Historial de Lotes</CardTitle>
-              <CardDescription>Lotes producidos con esta cerveza</CardDescription>
+              <CardTitle>Historial de Batches</CardTitle>
+              <CardDescription>Batches producidos con esta cerveza</CardDescription>
             </CardHeader>
             <CardContent>
               {relatedBatches.length > 0 ? (
@@ -285,7 +285,7 @@ export default function BeerDetailsPage() {
                   className="w-full" 
                   onClick={() => navigate('/production')}
                 >
-                  Crear Nuevo Lote
+                  Crear Nuevo Batch
                 </Button>
                 <Button 
                   variant="outline" 

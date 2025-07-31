@@ -51,10 +51,11 @@ export default function ProductionPage() {
   
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const result = addProductionBatch(newBatch);
-    
-    if (result.success) {
-      setSuccessMessage("Lote creado exitosamente y se han descontado los insumos necesarios");
+    try {
+      // Asumimos que addProductionBatch lanza un error si hay algún problema
+      addProductionBatch(newBatch);
+      
+      setSuccessMessage("Batch creado exitosamente y se han descontado los insumos necesarios");
       setIsAddDialogOpen(false);
       setNewBatch({
         batchNumber: `B${String(productionBatches.length + 2).padStart(3, '0')}-2024`,
@@ -69,8 +70,9 @@ export default function ProductionPage() {
       setTimeout(() => {
         setSuccessMessage(null);
       }, 3000);
-    } else {
-      setErrorMessage(result.message || "Error al crear el lote");
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : "Error al crear el lote";
+      setErrorMessage(errorMessage);
       
       // Clear error message after 3 seconds
       setTimeout(() => {
@@ -129,12 +131,12 @@ export default function ProductionPage() {
           <DialogTrigger asChild>
             <Button>
               <Plus className="mr-2 h-4 w-4" />
-              Nuevo Lote
+              Nuevo Batch
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[500px]">
             <DialogHeader>
-              <DialogTitle>Crear Nuevo Lote</DialogTitle>
+              <DialogTitle>Crear Nuevo Batch</DialogTitle>
               <DialogDescription>
                 Registra un nuevo lote de producción. Podrás actualizar su estado y detalles más adelante.
               </DialogDescription>
@@ -143,7 +145,7 @@ export default function ProductionPage() {
               <div className="grid gap-4 py-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="batchNumber">Número de Lote</Label>
+                    <Label htmlFor="batchNumber">Número de Batch</Label>
                     <Input
                       id="batchNumber"
                       name="batchNumber"
@@ -235,7 +237,7 @@ export default function ProductionPage() {
                 </div>
               </div>
               <DialogFooter>
-                <Button type="submit">Crear Lote</Button>
+                <Button type="submit">Crear Batch</Button>
               </DialogFooter>
             </form>
           </DialogContent>
@@ -368,7 +370,7 @@ export default function ProductionPage() {
               </p>
               <Button onClick={() => setIsAddDialogOpen(true)}>
                 <Plus className="mr-2 h-4 w-4" />
-                Crear Nuevo Lote
+                Crear Nuevo Batch
               </Button>
             </CardContent>
           </Card>

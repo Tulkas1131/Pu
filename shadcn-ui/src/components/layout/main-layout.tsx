@@ -20,7 +20,7 @@ export default function MainLayout() {
   }, []);
 
   const navigationItems = [
-    { name: "Dashboard", path: "/" },
+    { name: "Panel de Control", path: "/" },
     { name: "Cervezas", path: "/beers" },
     { name: "Producción", path: "/production" },
     { name: "Envasado", path: "/packaging" },

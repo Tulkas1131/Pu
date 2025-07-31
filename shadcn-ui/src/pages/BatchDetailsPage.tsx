@@ -11,7 +11,8 @@ import { Separator } from '@/components/ui/separator';
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
-import { ArrowLeft, Save, Beer, Calendar, Beaker, PlusCircle, Clock } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Save, Beer, Calendar, Beaker, PlusCircle, Clock } from 'lucide-react';
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { ProductionStatus, ProductionBatch, PackagingDetail } from '@/lib/types';
 import { findBeerVarietyById, findPackagingFormatById, getProductionStatusName } from '@/lib/mock-data';
 
@@ -86,24 +87,60 @@ export default function BatchDetailsPage() {
     setIsEditing(false);
   };
   
+  const [packagingError, setPackagingError] = useState<string | null>(null);
+  
   const handleAddPackaging = (e: React.FormEvent) => {
     e.preventDefault();
+    setPackagingError(null);
     
-    if (id) {
-      addPackagingDetail(id, {
-        ...newPackaging,
-        packagingDate: new Date(newPackaging.packagingDate),
-        expiryDate: newPackaging.expiryDate ? new Date(newPackaging.expiryDate) : undefined
-      });
-      
-      setIsPackagingDialogOpen(false);
-      setNewPackaging({
-        batchId: id,
-        formatId: '',
-        quantity: 0,
-        packagingDate: new Date()
-      });
+    if (!id || !batch) return;
+    
+    // Obtener el formato de envasado seleccionado
+    const selectedFormat = packagingFormats.find(f => f.id === newPackaging.formatId);
+    if (!selectedFormat) {
+      setPackagingError('Debe seleccionar un formato de envasado válido');
+      return;
     }
+    
+    // Calcular el volumen total del nuevo envasado
+    const newPackagingVolume = selectedFormat.volume * newPackaging.quantity;
+    
+    // Calcular el volumen ya envasado
+    const existingPackagingVolume = (batch.packagingDetails || []).reduce((total, detail) => {
+      const format = packagingFormats.find(f => f.id === detail.formatId);
+      return total + (format ? format.volume * detail.quantity : 0);
+    }, 0);
+    
+    // Calcular volumen total después de agregar el nuevo envasado
+    const totalPackagedVolume = existingPackagingVolume + newPackagingVolume;
+    
+    // Verificar si se excede el volumen del lote
+    if (totalPackagedVolume > batch.volumeProduced) {
+      const remainingVolume = batch.volumeProduced - existingPackagingVolume;
+      const maxQuantity = Math.floor(remainingVolume / selectedFormat.volume);
+      
+      setPackagingError(
+        `No hay suficiente volumen disponible. ` +
+        `Volumen restante: ${remainingVolume.toFixed(2)}L. ` +
+        `Máximo posible para este formato: ${maxQuantity} unidades.`
+      );
+      return;
+    }
+    
+    // Si todo está bien, proceder con el registro
+    addPackagingDetail(id, {
+      ...newPackaging,
+      packagingDate: new Date(newPackaging.packagingDate),
+      expiryDate: newPackaging.expiryDate ? new Date(newPackaging.expiryDate) : undefined
+    });
+    
+    setIsPackagingDialogOpen(false);
+    setNewPackaging({
+      batchId: id,
+      formatId: '',
+      quantity: 0,
+      packagingDate: new Date()
+    });
   };
   
   const getStatusProgress = (status: ProductionStatus): number => {
@@ -128,6 +165,45 @@ export default function BatchDetailsPage() {
   return (
     <div className="space-y-6">
       {/* Header with back button */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold tracking-tight">Detalles del Batch</h2>
+        <div className="flex items-center space-x-4">
+          {!isEditing && (
+            <div className="flex items-center space-x-2">
+              <span className="text-sm font-medium">Estado:</span>
+              <Select 
+                value={batch?.status || ''} 
+                onValueChange={(value) => {
+                  if (batch) {
+                    handleSelectChange('status', value);
+                    // Save the status change immediately
+                    updateProductionBatch(batch.id, { ...batch, status: value as ProductionStatus });
+                  }
+                }}
+              >
+                <SelectTrigger className="w-[200px]">
+                  <SelectValue placeholder="Seleccionar estado" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Planning">Planificación</SelectItem>
+                  <SelectItem value="Brewing">Cocción</SelectItem>
+                  <SelectItem value="Fermenting">Fermentación</SelectItem>
+                  <SelectItem value="Conditioning">Acondicionamiento</SelectItem>
+                  <SelectItem value="Packaging">Envasado</SelectItem>
+                  <SelectItem value="QualityControl">Control de Calidad</SelectItem>
+                  <SelectItem value="ReadyForSale">Listo para Venta</SelectItem>
+                  <SelectItem value="Finished">Finalizado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <Button variant="outline" onClick={() => navigate('/production')}>
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Volver a Producción
+          </Button>
+        </div>
+      </div>
+      
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Button variant="ghost" size="icon" onClick={() => navigate('/production')}>
@@ -215,16 +291,29 @@ export default function BatchDetailsPage() {
           {/* Batch Details Card */}
           <Card>
             <CardHeader>
-              <CardTitle>Detalles del Lote</CardTitle>
+              <CardTitle>Detalles del Batch</CardTitle>
               <CardDescription>Información general y configuración</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {isEditing ? (
                 // Edit Mode
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-6">
+                  {/* Mostrar advertencia si el batch está en estado de envasado o posterior pero no tiene detalles de envasado */}
+                  {batch?.status && ['Packaging', 'QualityControl', 'ReadyForSale', 'Finished'].includes(batch.status) && 
+                   (!batch.packagingDetails || batch.packagingDetails.length === 0) && (
+                    <Alert variant="destructive">
+                      <AlertCircle className="h-4 w-4" />
+                      <AlertTitle>Atención</AlertTitle>
+                      <AlertDescription>
+                        Este batch está en estado "{getProductionStatusName(batch.status as any)}" pero no se han registrado detalles de envasado. 
+                        Por favor, asegúrate de registrar el envasado en la pestaña correspondiente.
+                      </AlertDescription>
+                    </Alert>
+                  )}
+                  
+                  <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
                     <div className="grid gap-2">
-                      <Label htmlFor="batchNumber">Número de Lote</Label>
+                      <Label htmlFor="batchNumber">Número de Batch</Label>
                       <Input
                         id="batchNumber"
                         name="batchNumber"
@@ -340,6 +429,29 @@ export default function BatchDetailsPage() {
                       <div>
                         <p className="text-sm text-muted-foreground">Número de lote</p>
                         <p className="font-medium">{batch.batchNumber}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Volumen envasado</p>
+                        <p className="font-medium">
+                          {(
+                            (batch.packagingDetails || []).reduce((total, detail) => {
+                              const format = packagingFormats.find(f => f.id === detail.formatId);
+                              return total + (format ? format.volume * detail.quantity : 0);
+                            }, 0)
+                          ).toFixed(2)} litros
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Volumen restante</p>
+                        <p className="font-medium">
+                          {(
+                            batch.volumeProduced - 
+                            (batch.packagingDetails || []).reduce((total, detail) => {
+                              const format = packagingFormats.find(f => f.id === detail.formatId);
+                              return total + (format ? format.volume * detail.quantity : 0);
+                            }, 0)
+                          ).toFixed(2)} litros
+                        </p>
                       </div>
                     </div>
                   </div>
@@ -511,6 +623,13 @@ export default function BatchDetailsPage() {
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleAddPackaging}>
+            {packagingError && (
+              <Alert variant="destructive" className="mb-4">
+                <AlertCircle className="h-4 w-4" />
+                <AlertTitle>Error</AlertTitle>
+                <AlertDescription>{packagingError}</AlertDescription>
+              </Alert>
+            )}
             <div className="grid gap-4 py-4">
               <div className="grid gap-2">
                 <Label htmlFor="formatId">Formato de Envase</Label>

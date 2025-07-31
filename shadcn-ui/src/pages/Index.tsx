@@ -41,7 +41,7 @@ export default function Dashboard() {
     <div className="space-y-6">
       {/* Header Section */}
       <div>
-        <h1 className="text-3xl font-bold tracking-tight">Dashboard</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Panel de Control</h1>
         <p className="text-muted-foreground">
           Vista general de la producción y gestión de la microcervecería.
         </p>
@@ -64,7 +64,7 @@ export default function Dashboard() {
         
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Lotes Activos</CardTitle>
+            <CardTitle className="text-sm font-medium">Batches Activos</CardTitle>
             <Beer className="h-4 w-4 text-yellow-500" />
           </CardHeader>
           <CardContent>
@@ -105,7 +105,7 @@ export default function Dashboard() {
       {/* Active Batches Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xl font-bold">Lotes Activos</h2>
+          <h2 className="text-xl font-bold">Batches Activos</h2>
           <Button 
             variant="outline" 
             size="sm"
@@ -230,7 +230,7 @@ export default function Dashboard() {
         {/* Recent Batches */}
         <Card className="md:col-span-1">
           <CardHeader>
-            <CardTitle>Lotes Recientes</CardTitle>
+            <CardTitle>Batches Recientes</CardTitle>
             <CardDescription>Últimos lotes producidos</CardDescription>
           </CardHeader>
           <CardContent className="max-h-[300px] overflow-auto">

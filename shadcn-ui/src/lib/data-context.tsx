@@ -176,7 +176,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
       setProductionBatches([...productionBatches, newBatch]);
       return { 
         success: true, 
-        message: "Lote creado sin deducción de insumos (receta no encontrada)",
+        message: "Batch creado sin deducción de insumos (receta no encontrada)",
         batch: newBatch 
       };
     }
@@ -195,23 +195,87 @@ export function DataProvider({ children }: { children: ReactNode }) {
   };
   
   const addPackagingDetail = (batchId: string, detail: Omit<PackagingDetail, 'id'>) => {
-    setProductionBatches(
-      productionBatches.map(batch => {
-        if (batch.id === batchId) {
-          const newDetail: PackagingDetail = {
-            ...detail,
-            id: Date.now().toString(),
-            batchId
-          };
-          
+    // Find the packaging format
+    const format = packagingFormats.find(f => f.id === detail.formatId);
+    
+    if (!format) {
+      console.error('Formato de envasado no encontrado');
+      return;
+    }
+    
+    // Check if it's a disposable format (not returnable)
+    if (!format.isReturnable) {
+      // Create a mapping of format types to inventory item names
+      const formatToInventoryMap: Record<string, string> = {
+        'Lata 473cc': 'Latas 473cc',
+        // Add more mappings as needed
+      };
+
+      // Find the corresponding inventory item (packaging)
+      const inventoryItemName = formatToInventoryMap[format.name] || format.name;
+      const packagingItem = inventoryItems.find(item => 
+        item.category === 'Envases' && 
+        (
+          item.name === inventoryItemName ||
+          item.name.toLowerCase().includes(format.name.toLowerCase()) ||
+          format.name.toLowerCase().includes(item.name.toLowerCase())
+        )
+      );
+      
+      if (packagingItem) {
+        // Check if there's enough stock
+        if (packagingItem.inStockQuantity < detail.quantity) {
+          console.error(`No hay suficiente stock de ${packagingItem.name}. Stock actual: ${packagingItem.inStockQuantity}, Cantidad requerida: ${detail.quantity}`);
+          return { success: false, message: `No hay suficiente stock de ${packagingItem.name}. Stock actual: ${packagingItem.inStockQuantity}` };
+        }
+        
+        // Deduct from inventory
+        setInventoryItems(prevItems => 
+          prevItems.map(item => 
+            item.id === packagingItem.id 
+              ? { ...item, inStockQuantity: item.inStockQuantity - detail.quantity }
+              : item
+          )
+        );
+      } else {
+        console.error(`No se encontró el ítem de inventario para el formato: ${format.name}`);
+        return { success: false, message: `No se encontró el ítem de inventario para: ${format.name}` };
+      }
+    }
+
+    // Update the batch with the new packaging detail
+    const updatedBatches = productionBatches.map(batch => {
+      if (batch.id === batchId) {
+        const newDetail: PackagingDetail = {
+          ...detail,
+          id: Date.now().toString(),
+          batchId
+        };
+        
+        return {
+          ...batch,
+          packagingDetails: [...(batch.packagingDetails || []), newDetail]
+        };
+      }
+      return batch;
+    });
+
+    // Update the packaging format stock (for returnable items)
+    setPackagingFormats(prevFormats => 
+      prevFormats.map(format => {
+        if (format.id === detail.formatId) {
           return {
-            ...batch,
-            packagingDetails: [...(batch.packagingDetails || []), newDetail]
+            ...format,
+            inStockQuantity: (format.inStockQuantity || 0) + detail.quantity
           };
         }
-        return batch;
+        return format;
       })
     );
+
+    // Update the batches with the changes
+    setProductionBatches(updatedBatches);
+    return { success: true };
   };
   
   // Inventory operations
