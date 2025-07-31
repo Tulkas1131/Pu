@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useData } from '@/lib/data-context';
 import { Button } from '@/components/ui/button';
@@ -10,12 +10,12 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Beer, Calendar, Plus, Beaker, ArrowUpDown } from 'lucide-react';
+import { Beer, Calendar, Plus, Beaker, ArrowUpDown, Leaf } from 'lucide-react';
 import { findBeerVarietyById, getProductionStatusName } from '@/lib/mock-data';
 import { ProductionBatch, ProductionStatus } from '@/lib/types';
 
 export default function ProductionPage() {
-  const { beerVarieties, productionBatches, addProductionBatch } = useData();
+  const { beerVarieties, productionBatches, addProductionBatch, inventoryItems } = useData();
   const navigate = useNavigate();
   
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
@@ -46,18 +46,37 @@ export default function ProductionPage() {
     });
   };
   
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    addProductionBatch(newBatch);
-    setIsAddDialogOpen(false);
-    setNewBatch({
-      batchNumber: `B${String(productionBatches.length + 2).padStart(3, '0')}-2024`,
-      beerVarietyId: '',
-      volumeProduced: 0,
-      brewDate: new Date(),
-      status: 'Planning',
-      notes: ''
-    });
+    const result = addProductionBatch(newBatch);
+    
+    if (result.success) {
+      setSuccessMessage("Lote creado exitosamente y se han descontado los insumos necesarios");
+      setIsAddDialogOpen(false);
+      setNewBatch({
+        batchNumber: `B${String(productionBatches.length + 2).padStart(3, '0')}-2024`,
+        beerVarietyId: '',
+        volumeProduced: 0,
+        brewDate: new Date(),
+        status: 'Planning',
+        notes: ''
+      });
+      
+      // Clear success message after 3 seconds
+      setTimeout(() => {
+        setSuccessMessage(null);
+      }, 3000);
+    } else {
+      setErrorMessage(result.message || "Error al crear el lote");
+      
+      // Clear error message after 3 seconds
+      setTimeout(() => {
+        setErrorMessage(null);
+      }, 3000);
+    }
   };
   
   // Filter batches based on active tab
@@ -222,6 +241,25 @@ export default function ProductionPage() {
           </DialogContent>
         </Dialog>
       </div>
+      
+      {/* Success or error messages */}
+      {successMessage && (
+        <div className="bg-green-50 border border-green-200 text-green-800 rounded-md p-4 flex items-center">
+          <svg className="w-5 h-5 mr-2 text-green-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+          </svg>
+          {successMessage}
+        </div>
+      )}
+      
+      {errorMessage && (
+        <div className="bg-red-50 border border-red-200 text-red-800 rounded-md p-4 flex items-center">
+          <svg className="w-5 h-5 mr-2 text-red-500" fill="currentColor" viewBox="0 0 20 20">
+            <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7 4a1 1 0 11-2 0 1 1 0 012 0zm-1-9a1 1 0 00-1 1v4a1 1 0 102 0V6a1 1 0 00-1-1z" clipRule="evenodd" />
+          </svg>
+          {errorMessage}
+        </div>
+      )}
       
       {/* Tabs for filtering batches */}
       <div className="flex flex-col md:flex-row justify-between gap-4">

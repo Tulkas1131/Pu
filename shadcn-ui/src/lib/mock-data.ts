@@ -19,7 +19,15 @@ export const beerVarietiesMock: BeerVariety[] = [
     abv: 4.8,
     ibu: 18,
     color: 'Dorado pálido',
-    createdAt: new Date('2023-01-15')
+    createdAt: new Date('2023-01-15'),
+    recipe: {
+      ingredients: [
+        { inventoryItemId: '1', quantity: 100 }, // Malta Pilsen
+        { inventoryItemId: '3', quantity: 300 }, // Lúpulo Cascade
+        { inventoryItemId: '4', quantity: 2 }    // Levadura US-05
+      ],
+      batchSize: 500 // 500 liters base batch size
+    }
   },
   {
     id: '2',
@@ -29,7 +37,15 @@ export const beerVarietiesMock: BeerVariety[] = [
     abv: 5.2,
     ibu: 22,
     color: 'Rojizo-violeta',
-    createdAt: new Date('2023-02-10')
+    createdAt: new Date('2023-02-10'),
+    recipe: {
+      ingredients: [
+        { inventoryItemId: '1', quantity: 80 },  // Malta Pilsen
+        { inventoryItemId: '3', quantity: 250 }, // Lúpulo Cascade
+        { inventoryItemId: '4', quantity: 2 }    // Levadura US-05
+      ],
+      batchSize: 400 // 400 liters base batch size
+    }
   },
   {
     id: '3',
@@ -39,7 +55,16 @@ export const beerVarietiesMock: BeerVariety[] = [
     abv: 5.5,
     ibu: 30,
     color: 'Ámbar',
-    createdAt: new Date('2023-03-22')
+    createdAt: new Date('2023-03-22'),
+    recipe: {
+      ingredients: [
+        { inventoryItemId: '1', quantity: 70 },  // Malta Pilsen
+        { inventoryItemId: '2', quantity: 30 },  // Malta Caramelo
+        { inventoryItemId: '3', quantity: 400 }, // Lúpulo Cascade
+        { inventoryItemId: '4', quantity: 2 }    // Levadura US-05
+      ],
+      batchSize: 450 // 450 liters base batch size
+    }
   },
   {
     id: '4',
@@ -49,7 +74,16 @@ export const beerVarietiesMock: BeerVariety[] = [
     abv: 6.0,
     ibu: 35,
     color: 'Negro',
-    createdAt: new Date('2023-04-05')
+    createdAt: new Date('2023-04-05'),
+    recipe: {
+      ingredients: [
+        { inventoryItemId: '1', quantity: 60 },  // Malta Pilsen
+        { inventoryItemId: '2', quantity: 50 },  // Malta Caramelo
+        { inventoryItemId: '3', quantity: 350 }, // Lúpulo Cascade
+        { inventoryItemId: '4', quantity: 2 }    // Levadura US-05
+      ],
+      batchSize: 400 // 400 liters base batch size
+    }
   },
   {
     id: '5',
@@ -59,7 +93,15 @@ export const beerVarietiesMock: BeerVariety[] = [
     abv: 6.5,
     ibu: 45,
     color: 'Dorado turbio',
-    createdAt: new Date('2023-05-18')
+    createdAt: new Date('2023-05-18'),
+    recipe: {
+      ingredients: [
+        { inventoryItemId: '1', quantity: 90 },  // Malta Pilsen
+        { inventoryItemId: '3', quantity: 800 }, // Lúpulo Cascade
+        { inventoryItemId: '4', quantity: 3 }    // Levadura US-05
+      ],
+      batchSize: 450 // 450 liters base batch size
+    }
   },
   {
     id: '6',
@@ -69,7 +111,16 @@ export const beerVarietiesMock: BeerVariety[] = [
     abv: 5.8,
     ibu: 25,
     color: 'Marrón caramelo',
-    createdAt: new Date('2023-06-22')
+    createdAt: new Date('2023-06-22'),
+    recipe: {
+      ingredients: [
+        { inventoryItemId: '1', quantity: 50 },  // Malta Pilsen
+        { inventoryItemId: '2', quantity: 60 },  // Malta Caramelo
+        { inventoryItemId: '3', quantity: 200 }, // Lúpulo Cascade
+        { inventoryItemId: '4', quantity: 2 }    // Levadura US-05
+      ],
+      batchSize: 400 // 400 liters base batch size
+    }
   },
 ];
 

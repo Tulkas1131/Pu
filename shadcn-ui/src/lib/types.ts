@@ -9,6 +9,12 @@ export type BeerVariety = {
   ibu: number; // International Bitterness Units
   color: string; // SRM color value or description
   createdAt: Date;
+  recipe?: BeerRecipe;
+};
+
+export type BeerRecipe = {
+  ingredients: BeerIngredient[];
+  batchSize: number; // Base batch size in liters
 };
 
 export type PackagingFormat = {
@@ -59,6 +65,11 @@ export type InventoryItem = {
   inStockQuantity: number;
   minimumStockLevel?: number;
   supplier?: string;
+};
+
+export type BeerIngredient = {
+  inventoryItemId: string;
+  quantity: number; // Amount required for the base batch size
 };
 
 export type User = {

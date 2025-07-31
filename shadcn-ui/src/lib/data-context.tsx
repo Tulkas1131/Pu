@@ -123,7 +123,63 @@ export function DataProvider({ children }: { children: ReactNode }) {
       ...batch,
       id: Date.now().toString()
     };
-    setProductionBatches([...productionBatches, newBatch]);
+    
+    // Find the beer variety to get the recipe
+    const beerVariety = beerVarieties.find(beer => beer.id === batch.beerVarietyId);
+    
+    // Check if there's a recipe and deduct ingredients from inventory
+    if (beerVariety?.recipe) {
+      const { recipe } = beerVariety;
+      const batchRatio = batch.volumeProduced / recipe.batchSize;
+      
+      // Calculate required ingredients for this batch size
+      const requiredIngredients = recipe.ingredients.map(ingredient => ({
+        ...ingredient,
+        requiredQuantity: Math.ceil(ingredient.quantity * batchRatio)
+      }));
+      
+      // Check if all ingredients are available in sufficient quantity
+      const allIngredientsAvailable = requiredIngredients.every(ingredient => {
+        const inventoryItem = inventoryItems.find(item => item.id === ingredient.inventoryItemId);
+        return inventoryItem && inventoryItem.inStockQuantity >= ingredient.requiredQuantity;
+      });
+      
+      if (allIngredientsAvailable) {
+        // Deduct ingredients from inventory
+        setInventoryItems(prevItems => 
+          prevItems.map(item => {
+            const requiredIngredient = requiredIngredients.find(
+              ingredient => ingredient.inventoryItemId === item.id
+            );
+            
+            if (requiredIngredient) {
+              return {
+                ...item,
+                inStockQuantity: item.inStockQuantity - requiredIngredient.requiredQuantity
+              };
+            }
+            return item;
+          })
+        );
+        
+        setProductionBatches([...productionBatches, newBatch]);
+        return { success: true, batch: newBatch };
+      } else {
+        // Not enough ingredients
+        return { 
+          success: false, 
+          message: "No hay suficientes insumos para crear este lote" 
+        };
+      }
+    } else {
+      // No recipe found, just add the batch without deducting ingredients
+      setProductionBatches([...productionBatches, newBatch]);
+      return { 
+        success: true, 
+        message: "Lote creado sin deducción de insumos (receta no encontrada)",
+        batch: newBatch 
+      };
+    }
   };
   
   const updateProductionBatch = (id: string, batch: Partial<ProductionBatch>) => {

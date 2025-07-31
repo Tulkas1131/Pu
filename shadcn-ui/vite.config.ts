@@ -11,6 +11,12 @@ export default defineConfig(({ mode }) => ({
     }),
     react(),
   ],
+  server: {
+    host: '0.0.0.0', // Permite conexiones desde cualquier dirección IP
+    port: 5173,      // Puerto fijo
+    strictPort: true, // No intentar otros puertos si este está ocupado
+    open: true       // Abre el navegador automáticamente
+  },
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),
