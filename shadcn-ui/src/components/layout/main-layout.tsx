@@ -25,6 +25,8 @@ export default function MainLayout() {
     { name: "Producción", path: "/production" },
     { name: "Envasado", path: "/packaging" },
     { name: "Inventario", path: "/inventory" },
+    { name: "Clientes", path: "/clientes" },
+    { name: "Ventas", path: "/ventas" },
   ];
 
   const NavLinks = () => (

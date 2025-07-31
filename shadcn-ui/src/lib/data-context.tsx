@@ -4,13 +4,18 @@ import {
   PackagingFormat, 
   ProductionBatch, 
   InventoryItem,
-  PackagingDetail 
+  PackagingDetail,
+  Customer,
+  Sale,
+  SaleItem
 } from './types';
 import { 
   beerVarietiesMock, 
   packagingFormatsMock, 
   productionBatchesMock, 
-  inventoryItemsMock 
+  inventoryItemsMock,
+  customersMock,
+  salesMock
 } from './mock-data';
 
 interface DataContextType {
@@ -19,6 +24,8 @@ interface DataContextType {
   packagingFormats: PackagingFormat[];
   productionBatches: ProductionBatch[];
   inventoryItems: InventoryItem[];
+  customers: Customer[];
+  sales: Sale[];
   
   // Beer variety operations
   addBeerVariety: (beer: Omit<BeerVariety, 'id' | 'createdAt'>) => void;
@@ -41,6 +48,19 @@ interface DataContextType {
   updateInventoryItem: (id: string, item: Partial<InventoryItem>) => void;
   deleteInventoryItem: (id: string) => void;
   adjustInventoryQuantity: (id: string, quantity: number) => void;
+  
+  // Customer operations
+  addCustomer: (customer: Omit<Customer, 'id' | 'createdAt'>) => void;
+  updateCustomer: (id: string, customer: Partial<Customer>) => void;
+  deleteCustomer: (id: string) => void;
+  
+  // Sales operations
+  addSale: (sale: Omit<Sale, 'id'>) => void;
+  updateSale: (id: string, sale: Partial<Sale>) => void;
+  deleteSale: (id: string) => void;
+  addSaleItem: (saleId: string, item: Omit<SaleItem, 'id'>) => void;
+  updateSaleStatus: (id: string, status: Sale['status']) => void;
+  getSalesByCustomerId: (customerId: string) => Sale[];
 }
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
@@ -51,6 +71,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [packagingFormats, setPackagingFormats] = useState<PackagingFormat[]>(packagingFormatsMock);
   const [productionBatches, setProductionBatches] = useState<ProductionBatch[]>(productionBatchesMock);
   const [inventoryItems, setInventoryItems] = useState<InventoryItem[]>(inventoryItemsMock);
+  const [customers, setCustomers] = useState<Customer[]>(customersMock);
+  const [sales, setSales] = useState<Sale[]>(salesMock);
   
   // Beer variety operations
   const addBeerVariety = (beer: Omit<BeerVariety, 'id' | 'createdAt'>) => {
@@ -170,6 +192,96 @@ export function DataProvider({ children }: { children: ReactNode }) {
       })
     );
   };
+
+  // Customer operations
+  const addCustomer = (customer: Omit<Customer, 'id' | 'createdAt'>) => {
+    const newCustomer: Customer = {
+      ...customer,
+      id: Date.now().toString(),
+      createdAt: new Date()
+    };
+    setCustomers([...customers, newCustomer]);
+  };
+  
+  const updateCustomer = (id: string, customer: Partial<Customer>) => {
+    setCustomers(
+      customers.map(c => 
+        c.id === id ? { ...c, ...customer } : c
+      )
+    );
+  };
+  
+  const deleteCustomer = (id: string) => {
+    setCustomers(customers.filter(c => c.id !== id));
+  };
+  
+  // Sales operations
+  const addSale = (sale: Omit<Sale, 'id'>) => {
+    const newSale: Sale = {
+      ...sale,
+      id: Date.now().toString()
+    };
+    setSales([...sales, newSale]);
+  };
+  
+  const updateSale = (id: string, sale: Partial<Sale>) => {
+    setSales(
+      sales.map(s => 
+        s.id === id ? { ...s, ...sale } : s
+      )
+    );
+  };
+  
+  const deleteSale = (id: string) => {
+    setSales(sales.filter(s => s.id !== id));
+  };
+  
+  const addSaleItem = (saleId: string, item: Omit<SaleItem, 'id'>) => {
+    setSales(
+      sales.map(sale => {
+        if (sale.id === saleId) {
+          const newItem: SaleItem = {
+            ...item,
+            id: Date.now().toString(),
+            saleId
+          };
+          
+          const updatedItems = [...sale.items, newItem];
+          const totalAmount = updatedItems.reduce((sum, item) => sum + item.subtotal, 0);
+          
+          return {
+            ...sale,
+            items: updatedItems,
+            totalAmount
+          };
+        }
+        return sale;
+      })
+    );
+  };
+  
+  const updateSaleStatus = (id: string, status: Sale['status']) => {
+    setSales(
+      sales.map(sale => {
+        if (sale.id === id) {
+          const updates: Partial<Sale> = { status };
+          
+          if (status === 'Paid') {
+            updates.paymentDate = new Date();
+          } else if (status === 'Delivered') {
+            updates.deliveryDate = new Date();
+          }
+          
+          return { ...sale, ...updates };
+        }
+        return sale;
+      })
+    );
+  };
+  
+  const getSalesByCustomerId = (customerId: string): Sale[] => {
+    return sales.filter(sale => sale.customerId === customerId);
+  };
   
   const value = {
     // Data states
@@ -177,6 +289,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     packagingFormats,
     productionBatches,
     inventoryItems,
+    customers,
+    sales,
     
     // Beer variety operations
     addBeerVariety,
@@ -199,6 +313,19 @@ export function DataProvider({ children }: { children: ReactNode }) {
     updateInventoryItem,
     deleteInventoryItem,
     adjustInventoryQuantity,
+    
+    // Customer operations
+    addCustomer,
+    updateCustomer,
+    deleteCustomer,
+    
+    // Sales operations
+    addSale,
+    updateSale,
+    deleteSale,
+    addSaleItem,
+    updateSaleStatus,
+    getSalesByCustomerId,
   };
   
   return (

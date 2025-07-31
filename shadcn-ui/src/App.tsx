@@ -14,6 +14,9 @@ import PackagingPage from './pages/PackagingPage';
 import InventoryPage from './pages/InventoryPage';
 import BatchDetailsPage from './pages/BatchDetailsPage';
 import BeerDetailsPage from './pages/BeerDetailsPage';
+import ClientesPage from './pages/ClientesPage';
+import ClienteDetailsPage from './pages/ClienteDetailsPage';
+import VentasPage from './pages/VentasPage';
 
 const queryClient = new QueryClient();
 
@@ -32,6 +35,9 @@ const App = () => (
               <Route path="/production/:id" element={<BatchDetailsPage />} />
               <Route path="/packaging" element={<PackagingPage />} />
               <Route path="/inventory" element={<InventoryPage />} />
+              <Route path="/clientes" element={<ClientesPage />} />
+              <Route path="/clientes/:id" element={<ClienteDetailsPage />} />
+              <Route path="/ventas" element={<VentasPage />} />
               <Route path="*" element={<NotFound />} />
             </Route>
           </Routes>
