@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import MainLayout from './components/layout/main-layout';
 import { DataProvider } from './lib/data-context';
+import { DbProvider } from './lib/db-context';
 
 // Pages
 import Index from './pages/Index';
@@ -23,7 +24,8 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <DataProvider>
-      <TooltipProvider>
+      <DbProvider>
+        <TooltipProvider>
         <Toaster />
         <BrowserRouter>
           <Routes>
@@ -43,6 +45,7 @@ const App = () => (
           </Routes>
         </BrowserRouter>
       </TooltipProvider>
+      </DbProvider>
     </DataProvider>
   </QueryClientProvider>
 );

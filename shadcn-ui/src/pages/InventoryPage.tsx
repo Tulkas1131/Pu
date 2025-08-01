@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { useData } from '@/lib/data-context';
+import { useState, useEffect } from 'react';
+import { useDb } from '@/lib/db-context';
+import { ArticuloInventario } from '@/lib/repositorios/inventario-repositorio';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -13,103 +14,146 @@ import { Plus, AlertTriangle, Search, ArrowUp, ArrowDown } from 'lucide-react';
 import { InventoryItem } from '@/lib/types';
 
 export default function InventoryPage() {
-  const { inventoryItems, addInventoryItem, updateInventoryItem, adjustInventoryQuantity } = useData();
+  const {
+    articulosInventario,
+    cargando,
+    error,
+    agregarArticuloInventario,
+    actualizarArticuloInventario,
+    eliminarArticuloInventario,
+    ajustarStock,
+    obtenerArticulosPorCategoria,
+    obtenerArticulosBajoStock
+  } = useDb();
   
   const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
   const [isAdjustDialogOpen, setIsAdjustDialogOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('all');
   const [searchTerm, setSearchTerm] = useState('');
   
-  const [newItem, setNewItem] = useState<Omit<InventoryItem, 'id'>>({
-    name: '',
-    category: 'Granos',
-    unit: '',
-    inStockQuantity: 0,
-    minimumStockLevel: 0,
-    supplier: ''
+  const [nuevoArticulo, setNuevoArticulo] = useState<Omit<ArticuloInventario, 'id' | 'fecha_creacion'>>({
+    nombre: '',
+    categoria: 'Granos',
+    unidad: 'kg',
+    cantidad_en_stock: 0,
+    nivel_minimo_stock: 0,
+    proveedor: ''
   });
   
-  const [adjustment, setAdjustment] = useState({
-    itemId: '',
-    quantity: 0,
-    operation: 'add' as 'add' | 'subtract'
+  const [ajuste, setAjuste] = useState({
+    articuloId: '',
+    cantidad: 0,
+    operacion: 'sumar' as 'sumar' | 'restar'
   });
   
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type } = e.target;
-    setNewItem({
-      ...newItem,
-      [name]: type === 'number' ? parseFloat(value) : value
-    });
+    setNuevoArticulo(prev => ({
+      ...prev,
+      [name]: type === 'number' ? parseFloat(value) || 0 : value
+    }));
   };
   
   const handleSelectChange = (name: string, value: string) => {
-    setNewItem({
-      ...newItem,
+    setNuevoArticulo(prev => ({
+      ...prev,
       [name]: value
-    });
+    }));
   };
-  
-  const handleSubmit = (e: React.FormEvent) => {
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    addInventoryItem(newItem);
-    setIsAddDialogOpen(false);
-    setNewItem({
-      name: '',
-      category: 'Granos',
-      unit: '',
-      inStockQuantity: 0,
-      minimumStockLevel: 0,
-      supplier: ''
-    });
-  };
-  
-  const handleAdjustmentSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (adjustment.itemId && adjustment.quantity > 0) {
-      const finalQuantity = adjustment.operation === 'add' 
-        ? adjustment.quantity 
-        : -adjustment.quantity;
-        
-      adjustInventoryQuantity(adjustment.itemId, finalQuantity);
-      setIsAdjustDialogOpen(false);
-      setAdjustment({
-        itemId: '',
-        quantity: 0,
-        operation: 'add'
+    try {
+      await agregarArticuloInventario(nuevoArticulo);
+      setNuevoArticulo({
+        nombre: '',
+        categoria: 'Granos',
+        unidad: 'kg',
+        cantidad_en_stock: 0,
+        nivel_minimo_stock: 0,
+        proveedor: ''
       });
+      setIsAddDialogOpen(false);
+    } catch (error) {
+      console.error('Error al agregar artículo:', error);
+      // Aquí podrías mostrar un mensaje de error al usuario
     }
   };
-  
-  // Filter items based on active tab and search term
-  const filteredItems = inventoryItems.filter(item => {
-    const matchesTab = activeTab === 'all' || item.category.toLowerCase() === activeTab.toLowerCase();
-    const matchesSearch = searchTerm === '' || 
-      item.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
-      item.supplier.toLowerCase().includes(searchTerm.toLowerCase());
-    return matchesTab && matchesSearch;
-  });
-  
-  // Sort by low stock first
-  const sortedItems = [...filteredItems].sort((a, b) => {
-    const aIsLow = a.inStockQuantity <= a.minimumStockLevel;
-    const bIsLow = b.inStockQuantity <= b.minimumStockLevel;
+
+  const handleAjusteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const { articuloId, cantidad, operacion } = ajuste;
+    const cantidadAjuste = operacion === 'sumar' ? cantidad : -cantidad;
     
-    if (aIsLow && !bIsLow) return -1;
-    if (!aIsLow && bIsLow) return 1;
-    return a.name.localeCompare(b.name);
-  });
-  
-  const getLowStockStatus = (item: InventoryItem) => {
-    if (item.inStockQuantity <= 0) {
-      return { status: 'Agotado', color: 'bg-red-100 text-red-800' };
+    try {
+      await ajustarStock(articuloId, cantidadAjuste);
+      setAjuste({ articuloId: '', cantidad: 0, operacion: 'sumar' });
+      setIsAdjustDialogOpen(false);
+    } catch (error) {
+      console.error('Error al ajustar el stock:', error);
+      // Aquí podrías mostrar un mensaje de error al usuario
     }
-    if (item.inStockQuantity <= item.minimumStockLevel) {
-      return { status: 'Bajo', color: 'bg-yellow-100 text-yellow-800' };
-    }
-    return { status: 'OK', color: 'bg-green-100 text-green-800' };
   };
   
+  // Filtrar artículos según la pestaña activa y el término de búsqueda
+  const obtenerArticulosFiltrados = () => {
+    let items = [...articulosInventario];
+    
+    // Filtrar por categoría
+    if (activeTab !== 'all') {
+      items = items.filter(item => item.categoria === activeTab);
+    }
+    
+    // Filtrar por término de búsqueda
+    if (searchTerm) {
+      const termino = searchTerm.toLowerCase();
+      items = items.filter(item => 
+        item.nombre.toLowerCase().includes(termino) || 
+        (item.proveedor?.toLowerCase().includes(termino) ?? false)
+      );
+    }
+    
+    // Ordenar por stock bajo primero
+    return items.sort((a, b) => {
+      const aIsLow = a.cantidad_en_stock <= a.nivel_minimo_stock;
+      const bIsLow = b.cantidad_en_stock <= b.nivel_minimo_stock;
+      
+      if (aIsLow && !bIsLow) return -1;
+      if (!aIsLow && bIsLow) return 1;
+      return a.nombre.localeCompare(b.nombre);
+    });
+  };
+  
+  const articulosFiltrados = obtenerArticulosFiltrados();
+  
+  const getEstadoStock = (articulo: ArticuloInventario) => {
+    if (articulo.cantidad_en_stock <= 0) {
+      return { estado: 'Agotado', color: 'bg-red-100 text-red-800' };
+    }
+    if (articulo.cantidad_en_stock <= articulo.nivel_minimo_stock) {
+      return { estado: 'Bajo', color: 'bg-yellow-100 text-yellow-800' };
+    }
+    return { estado: 'OK', color: 'bg-green-100 text-green-800' };
+  };
+
+  // Mostrar estado de carga
+  if (cargando) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <p>Cargando inventario...</p>
+      </div>
+    );
+  }
+
+  // Mostrar mensaje de error si hay un problema al cargar
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 text-red-700 p-4 rounded-md">
+        <p>Error al cargar el inventario: {error}</p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -128,87 +172,86 @@ export default function InventoryPage() {
           </DialogTrigger>
           <DialogContent className="sm:max-w-[425px]">
             <DialogHeader>
-              <DialogTitle>Agregar Nuevo Ítem</DialogTitle>
+              <DialogTitle>Agregar nuevo ítem</DialogTitle>
               <DialogDescription>
-                Registra un nuevo ítem en el inventario de tu cervecería.
+                Completa la información del nuevo ítem de inventario.
               </DialogDescription>
             </DialogHeader>
             <form onSubmit={handleSubmit}>
               <div className="grid gap-4 py-4">
                 <div className="grid gap-2">
-                  <Label htmlFor="name">Nombre</Label>
+                  <Label htmlFor="nombre">Nombre</Label>
                   <Input
-                    id="name"
-                    name="name"
-                    value={newItem.name}
+                    id="nombre"
+                    name="nombre"
+                    value={nuevoArticulo.nombre}
                     onChange={handleInputChange}
                     required
                   />
                 </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="grid gap-2">
-                    <Label htmlFor="category">Categoría</Label>
-                    <Select 
-                      value={newItem.category} 
-                      onValueChange={(value) => handleSelectChange('category', value)}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecciona una categoría" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="Granos">Granos</SelectItem>
-                        <SelectItem value="Lúpulos">Lúpulos</SelectItem>
-                        <SelectItem value="Levaduras">Levaduras</SelectItem>
-                        <SelectItem value="Aditivos">Aditivos</SelectItem>
-                        <SelectItem value="Envases">Envases</SelectItem>
-                        <SelectItem value="Otros">Otros</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="unit">Unidad</Label>
-                    <Input
-                      id="unit"
-                      name="unit"
-                      value={newItem.unit}
-                      onChange={handleInputChange}
-                      required
-                      placeholder="kg, g, L, unid."
-                    />
-                  </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="categoria">Categoría</Label>
+                  <Select 
+                    value={nuevoArticulo.categoria} 
+                    onValueChange={(value) => handleSelectChange('categoria', value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecciona una categoría" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Granos">Granos</SelectItem>
+                      <SelectItem value="Lúpulos">Lúpulos</SelectItem>
+                      <SelectItem value="Levaduras">Levaduras</SelectItem>
+                      <SelectItem value="Aditivos">Aditivos</SelectItem>
+                      <SelectItem value="Envases">Envases</SelectItem>
+                      <SelectItem value="Otros">Otros</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="grid grid-cols-2 gap-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="inStockQuantity">Cantidad en Stock</Label>
+                    <Label htmlFor="unidad">Unidad</Label>
                     <Input
-                      id="inStockQuantity"
-                      name="inStockQuantity"
-                      type="number"
-                      min="0"
-                      value={newItem.inStockQuantity}
+                      id="unidad"
+                      name="unidad"
+                      value={nuevoArticulo.unidad}
                       onChange={handleInputChange}
                       required
                     />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="minimumStockLevel">Nivel Mínimo</Label>
+                    <Label htmlFor="cantidad_en_stock">Cantidad en stock</Label>
                     <Input
-                      id="minimumStockLevel"
-                      name="minimumStockLevel"
+                      id="cantidad_en_stock"
+                      name="cantidad_en_stock"
                       type="number"
                       min="0"
-                      value={newItem.minimumStockLevel}
+                      step="0.01"
+                      value={nuevoArticulo.cantidad_en_stock}
                       onChange={handleInputChange}
                       required
                     />
                   </div>
                 </div>
                 <div className="grid gap-2">
-                  <Label htmlFor="supplier">Proveedor</Label>
+                  <Label htmlFor="nivel_minimo_stock">Nivel mínimo de stock</Label>
                   <Input
-                    id="supplier"
-                    name="supplier"
-                    value={newItem.supplier}
+                    id="nivel_minimo_stock"
+                    name="nivel_minimo_stock"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={nuevoArticulo.nivel_minimo_stock}
+                    onChange={handleInputChange}
+                    required
+                  />
+                </div>
+                <div className="grid gap-2">
+                  <Label htmlFor="proveedor">Proveedor</Label>
+                  <Input
+                    id="proveedor"
+                    name="proveedor"
+                    value={nuevoArticulo.proveedor || ''}
                     onChange={handleInputChange}
                     placeholder="Opcional"
                   />
@@ -254,7 +297,7 @@ export default function InventoryPage() {
           <CardTitle>Inventario {activeTab !== 'all' && `- ${activeTab}`}</CardTitle>
         </CardHeader>
         <CardContent>
-          {sortedItems.length > 0 ? (
+          {articulosFiltrados.length > 0 ? (
             <Table>
               <TableHeader>
                 <TableRow>
@@ -268,47 +311,40 @@ export default function InventoryPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {sortedItems.map(item => {
-                  const { status, color } = getLowStockStatus(item);
+                {articulosFiltrados.map(articulo => {
+                  const { estado, color } = getEstadoStock(articulo);
                   
                   return (
-                    <TableRow key={item.id}>
-                      <TableCell className="font-medium">{item.name}</TableCell>
+                    <TableRow key={articulo.id}>
+                      <TableCell className="font-medium">{articulo.nombre}</TableCell>
+                      <TableCell>{articulo.categoria}</TableCell>
                       <TableCell>
-                        {item.category === 'Granos' && 'Granos'}
-                        {item.category === 'Lúpulos' && 'Lúpulos'}
-                        {item.category === 'Levaduras' && 'Levaduras'}
-                        {item.category === 'Aditivos' && 'Aditivos'}
-                        {item.category === 'Envases' && 'Envases'}
-                        {item.category === 'Otros' && 'Otros'}
+                        {articulo.cantidad_en_stock} {articulo.unidad}
                       </TableCell>
-                      <TableCell>
-                        {item.inStockQuantity} {item.unit}
-                      </TableCell>
-                      <TableCell>{item.minimumStockLevel} {item.unit}</TableCell>
+                      <TableCell>{articulo.nivel_minimo_stock} {articulo.unidad}</TableCell>
                       <TableCell>
                         <Badge variant="outline" className={`${color}`}>
-                          {status}
-                          {item.inStockQuantity <= item.minimumStockLevel && (
+                          {estado}
+                          {articulo.cantidad_en_stock <= articulo.nivel_minimo_stock && (
                             <AlertTriangle className="ml-1 h-3 w-3" />
                           )}
                         </Badge>
                       </TableCell>
-                      <TableCell>{item.supplier || '-'}</TableCell>
+                      <TableCell>{articulo.proveedor || '-'}</TableCell>
                       <TableCell className="text-right">
                         <Button 
                           variant="ghost" 
                           size="sm"
                           onClick={() => {
-                            setAdjustment({
-                              itemId: item.id,
-                              quantity: 0,
-                              operation: 'add'
+                            setAjuste({
+                              articuloId: articulo.id,
+                              cantidad: 0,
+                              operacion: 'sumar'
                             });
                             setIsAdjustDialogOpen(true);
                           }}
                         >
-                          Ajustar
+                          Ajustar Stock
                         </Button>
                       </TableCell>
                     </TableRow>
@@ -317,85 +353,63 @@ export default function InventoryPage() {
               </TableBody>
             </Table>
           ) : (
-            <div className="py-8 text-center">
+            <div className="text-center py-8">
               <p className="text-muted-foreground">
                 {searchTerm 
-                  ? 'No se encontraron ítems que coincidan con la búsqueda.' 
-                  : 'No hay ítems registrados en esta categoría.'}
+                  ? 'No se encontraron artículos que coincidan con la búsqueda.'
+                  : 'No hay artículos en el inventario. Agrega tu primer artículo para comenzar.'}
               </p>
-              <Button 
-                variant="link" 
-                className="mt-2"
-                onClick={() => setIsAddDialogOpen(true)}
-              >
-                Agregar un nuevo ítem
-              </Button>
             </div>
           )}
         </CardContent>
       </Card>
       
-      {/* Adjustment Dialog */}
+      {/* Diálogo de Ajuste de Stock */}
       <Dialog open={isAdjustDialogOpen} onOpenChange={setIsAdjustDialogOpen}>
-        <DialogContent className="sm:max-w-[425px]">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Ajustar Inventario</DialogTitle>
+            <DialogTitle>Ajustar Stock</DialogTitle>
             <DialogDescription>
-              Registra entradas o salidas de inventario.
+              Actualiza la cantidad de inventario para este artículo.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleAdjustmentSubmit}>
+          <form onSubmit={handleAjusteSubmit}>
             <div className="grid gap-4 py-4">
-              <div className="grid gap-2">
-                <Label>Ítem</Label>
-                <div className="font-medium">
-                  {inventoryItems.find(i => i.id === adjustment.itemId)?.name || 'Ítem seleccionado'}
+              <div className="flex items-center gap-4">
+                <div className="flex-1">
+                  <Label htmlFor="ajustarCantidad">Cantidad</Label>
+                  <Input
+                    id="ajustarCantidad"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={ajuste.cantidad || ''}
+                    onChange={(e) => setAjuste({
+                      ...ajuste,
+                      cantidad: parseFloat(e.target.value) || 0
+                    })}
+                    required
+                  />
                 </div>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="operation">Operación</Label>
-                <div className="flex space-x-2">
-                  <Button 
-                    type="button"
-                    variant={adjustment.operation === 'add' ? "default" : "outline"}
-                    className="flex-1"
-                    onClick={() => setAdjustment({...adjustment, operation: 'add'})}
+                <div className="pt-5">
+                  <Select
+                    value={ajuste.operacion}
+                    onValueChange={(value: 'sumar' | 'restar') => 
+                      setAjuste({...ajuste, operacion: value})}
                   >
-                    <ArrowUp className="mr-2 h-4 w-4" />
-                    Entrada
-                  </Button>
-                  <Button 
-                    type="button"
-                    variant={adjustment.operation === 'subtract' ? "default" : "outline"}
-                    className="flex-1"
-                    onClick={() => setAdjustment({...adjustment, operation: 'subtract'})}
-                  >
-                    <ArrowDown className="mr-2 h-4 w-4" />
-                    Salida
-                  </Button>
+                    <SelectTrigger className="w-[120px]">
+                      <SelectValue placeholder="Operación" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="sumar">Agregar</SelectItem>
+                      <SelectItem value="restar">Restar</SelectItem>
+                    </SelectContent>
+                  </Select>
                 </div>
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="quantity">Cantidad</Label>
-                <Input
-                  id="quantity"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  value={adjustment.quantity}
-                  onChange={(e) => setAdjustment({
-                    ...adjustment,
-                    quantity: parseFloat(e.target.value)
-                  })}
-                  required
-                />
-                <p className="text-xs text-muted-foreground">
-                  {inventoryItems.find(i => i.id === adjustment.itemId)?.unit || 'unidades'}
-                </p>
               </div>
             </div>
             <DialogFooter>
-              <Button type="submit">Confirmar Ajuste</Button>
+              <Button type="submit">Aplicar Ajuste</Button>
             </DialogFooter>
           </form>
         </DialogContent>
